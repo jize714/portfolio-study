@@ -1,5 +1,7 @@
+import { CopyLinkButton } from "@/components/copy-link-button";
 import { categories } from "@/data/categories";
 import { getPublishedWorks } from "@/data/works";
+import { Mail, Play } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -35,7 +37,7 @@ export default async function WorkDetailPage({
   return (
     <article>
       {/* 배경, 미리보기 영상 */}
-      <div className="relative isolate overflow-hidden">
+      <div className="relative isolate overflow-hidden lg:px-12">
         {/* 배경: 흐린 그림 위에 검정 그라데이션 1장 또는 2장 */}
         <Image
           src={work.backdrop.src}
@@ -57,7 +59,7 @@ export default async function WorkDetailPage({
           {/* 미리보기: 그림 위에 소리 없는 영상 */}
           <div
             className={`relative shrink-0 self-center overflow-hidden rounded-md 
-        bg-card shadow-2xl shadow-background lg:order-last ${previewSize}`}
+        bg-card shadow-2xl shadow-background lg:mx-auto ${previewSize}`}
           >
             <Image
               src={isDetailPage ? work.poster.src : work.backdrop.src}
@@ -112,10 +114,33 @@ export default async function WorkDetailPage({
 
             <p className="text-base leading-tight lg:text-lg">{work.summary}</p>
 
-            <div
-              className="mt-2 flex flex-col gap-1.5 text-base
-                leading-tight lg:text-lg"
-            >
+            {/* 버튼 모음 */}
+            <div className="mt-2 flex flex-wrap items-center gap-6">
+              <button
+                type="button"
+                className="flex h-16 min-w-56 items-center justify-center gap-2.5
+        rounded-full bg-foreground px-8 text-base font-bold text-background
+        transition-colors cursor-pointer hover:bg-foreground/80 lg:text-lg"
+              >
+                <Play className="size-5 fill-current" />
+                {isDetailPage ? "페이지 보기" : "영상 보기"}
+              </button>
+
+              <div className="flex items-center gap-4">
+                <CopyLinkButton />
+                <button
+                  type="button"
+                  className="flex min-w-14 flex-col items-center gap-1.5
+          text-sm leading-tight text-foreground/80 transition-colors
+          cursor-pointer hover:text-foreground"
+                >
+                  <Mail />
+                  문의하기
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-2 flex flex-col gap-1.5 text-base leading-tight lg:text-lg">
               <div className="flex gap-3">
                 <span className="w-16 shrink-0 text-meta-foreground">역할</span>
                 <span>{work.role.join(" | ")}</span>
