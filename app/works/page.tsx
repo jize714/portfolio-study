@@ -1,186 +1,58 @@
-import { CopyLinkButton } from "@/components/copy-link-button";
+import CategoryTabs from "@/components/category-tabs";
+import PosterCard from "@/components/poster-card";
 import { categories } from "@/data/categories";
 import { getPublishedWorks } from "@/data/works";
-import { Mail, Play } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 
-// 미리 만들어 둘 주소 목록: 공개한 작업마다 하나씩
-export function generateStaticParams() {
-  return getPublishedWorks().map((work) => ({ slug: work.slug }));
-}
-
-export default async function WorkDetailPage({
-  params,
-}: PageProps<"/works/[slug]">) {
-  const { slug } = await params;
-  const work = getPublishedWorks().find((item) => item.slug === slug);
-  if (!work) return null;
-
-  const category = categories.find((item) => item.id === work.category);
-
-  const video = work.media.find((item) => item.type !== "image");
-  const chips = [
-    category?.label,
-    work.duration,
-    work.period,
-    video?.vertical ? "세로 9:16" : undefined,
-    work.client,
-  ].filter((chip) => chip !== undefined);
-
-  // 미리보기 상자의 비율: 가로 영상이 기본, 세로 영상과 상세페이지는 좁고 길게
-  const isDetailPage = work.category === "detail-page";
-  let previewSize = "aspect-video w-full lg:w-[38vw]";
-  if (video?.vertical) previewSize = "aspect-9/16 w-1/2 sm:w-2/5 lg:w-[18vw]";
-  if (isDetailPage) previewSize = "aspect-2/3 w-1/2 sm:w-2/5 lg:w-[18vw]";
+export default async function WorksPage({ searchParams }: PageProps<"/works">) {
+  const { category } = await searchParams;
+  const current = categories.find((item) => item.id === category);
+  const works = getPublishedWorks();
+  const visible = current
+    ? works.filter((work) => work.category === current.id)
+    : works;
 
   return (
-    <article>
-      {/* 배경, 미리보기 영상 */}
-      <div className="relative isolate overflow-hidden lg:px-12">
-        {/* 배경: 흐린 그림 위에 검정 그라데이션 1장 또는 2장 */}
-        <Image
-          src={work.backdrop.src}
-          alt=""
-          fill
-          sizes="100vw"
-          className="-z-10 scale-110 object-cover opacity-70 blur-sm"
-        />
-        <div
-          className="absolute inset-0 -z-10 bg-linear-to-r from-background
-    via-background/80 to-background/30"
-        />
-        <div
-          className="absolute inset-x-0 bottom-0 -z-10 h-1/3
-    bg-linear-to-t from-background to-transparent"
-        />
+    <div className="flex flex-col gap-6 px-4 pt-31.5 lg:px-12 2xl:px-16">
+      <h1 className="text-3xl leading-tight font-extrabold lg:text-5xl">
+        {current ? current.label : "전체 작업"}
+      </h1>
+      <CategoryTabs current={current} />
 
-        <div className="flex flex-col gap-8 px-4 pt-25.5 pb-14 lg:flex-row lg:items-center lg:gap-40 lg:px-12 lg:pt-31.5 lg:pb-20">
-          {/* 미리보기: 그림 위에 소리 없는 영상 */}
-          <div
-            className={`relative shrink-0 self-center overflow-hidden rounded-md 
-        bg-card shadow-2xl shadow-background lg:mx-auto ${previewSize}`}
+      <p className="text-base leading-tight text-meta-foreground lg:text-lg">
+        <span className="font-bold text-primary text-2xl">
+          {visible.length}
+        </span>{" "}
+        개 작업
+      </p>
+
+      {visible.length === 0 ? (
+        <div
+          className="flex flex-col items-center gap-3 rounded-md border border-border
+    bg-card px-6 py-20"
+        >
+          <p className="text-xl leading-normal font-bold lg:text-2xl">
+            이 분야 작업은 준비 중입니다.
+          </p>
+          <Link
+            href="/works"
+            className="rounded-full bg-foreground px-6 py-3 font-bold text-background"
           >
-            <Image
-              src={isDetailPage ? work.poster.src : work.backdrop.src}
-              alt={work.poster.alt}
-              fill
-              preload
-              sizes="(width >= 1024px) 38vw, 100vw"
-              className="object-cover object-top"
-            />
-
-            {work.previewSrc && (
-              <video
-                src={work.previewSrc}
-                autoPlay
-                muted
-                loop
-                playsInline
-                className="absolute inset-0 size-full object-cover 
-        motion-reduce:hidden"
-              />
-            )}
-          </div>
-
-          <div className="flex max-w-2xl flex-col gap-5">
-            <p className="text-sm leading-tight font-bold">
-              <Link
-                href={`/works?category=${work.category}`}
-                className="text-primary hover:underline"
-              >
-                {category?.label}
-              </Link>
-            </p>
-
-            <h1
-              className="text-4xl leading-tight font-extrabold 
-                tracking-tight lg:text-5xl"
-            >
-              {work.title}
-            </h1>
-
-            <ul className="flex flex-wrap gap-1.5">
-              {chips.map((chip) => (
-                <li
-                  key={chip}
-                  className="rounded-sm border border-foreground/30 px-2 py-0.5
-                text-sm leading-tight text-foreground/70 tabular-nums"
-                >
-                  {chip}
-                </li>
-              ))}
-            </ul>
-
-            <p className="text-base leading-tight lg:text-lg">{work.summary}</p>
-
-            {/* 버튼 모음 */}
-            <div className="mt-2 flex flex-wrap items-center gap-6">
-              <button
-                type="button"
-                className="flex h-16 min-w-56 items-center justify-center gap-2.5
-        rounded-full bg-foreground px-8 text-base font-bold text-background
-        transition-colors cursor-pointer hover:bg-foreground/80 lg:text-lg"
-              >
-                <Play className="size-5 fill-current" />
-                {isDetailPage ? "페이지 보기" : "영상 보기"}
-              </button>
-
-              <div className="flex items-center gap-4">
-                <CopyLinkButton />
-                <button
-                  type="button"
-                  className="flex min-w-14 flex-col items-center gap-1.5
-          text-sm leading-tight text-foreground/80 transition-colors
-          cursor-pointer hover:text-foreground"
-                >
-                  <Mail />
-                  문의하기
-                </button>
-              </div>
-            </div>
-
-            <div className="mt-2 flex flex-col gap-1.5 text-base leading-tight lg:text-lg">
-              <div className="flex gap-3">
-                <span className="w-16 shrink-0 text-meta-foreground">역할</span>
-                <span>{work.role.join(" | ")}</span>
-              </div>
-              {work.tools.length > 0 && (
-                <div className="flex gap-3">
-                  <span className="w-16 shrink-0 text-meta-foreground">
-                    도구
-                  </span>
-                  <span>{work.tools.join(" | ")}</span>
-                </div>
-              )}
-            </div>
-          </div>
+            전체 작업 보기
+          </Link>
         </div>
-      </div>
-
-      {/* 작업 이야기 */}
-      <section className="mt-10 px-4 lg:mt-12.5 lg:px-12">
-        <h2 className="text-xl leading-normal font-bold lg:text-2xl">
-          작업 이야기
-        </h2>
-
-        <div className="mt-4 grid gap-2.5 md:grid-cols-3">
-          {work.description.split("\n\n").map((paragraph) => {
-            const [label, body] = paragraph.split(": ");
-            return (
-              <div
-                key={label}
-                className="flex flex-col gap-2 rounded-md bg-card p-6"
-              >
-                <p className="text-lg leading-tight font-bold text-primary">
-                  {label}
-                </p>
-                <p className="leading-relaxed">{body}</p>
-              </div>
-            );
-          })}
+      ) : (
+        <div
+          className="grid grid-cols-2 gap-x-2.5 gap-y-6 
+    sm:grid-cols-3 
+    md:grid-cols-4
+    lg:grid-cols-6"
+        >
+          {visible.map((work) => (
+            <PosterCard key={work.slug} work={work} />
+          ))}
         </div>
-      </section>
-    </article>
+      )}
+    </div>
   );
 }
